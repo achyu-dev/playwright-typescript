@@ -1,10 +1,3 @@
-// https://naveenautomationlabs.com/opencart/index.php?route=account/login
-
-/*
-pwtest@opencart.com
-playwright123
-*/
-
 import { test, expect, Browser, Page, Locator } from "@playwright/test";
 import { webkit, chromium, firefox } from "@playwright/test";
 
