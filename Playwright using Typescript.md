@@ -331,3 +331,158 @@ await page.getByTestId('directions').click();
 More info is available at the [Locate by test-id Playwright docs](https://playwright.dev/docs/locators#locate-by-test-id)
 
 
+Another interesting locator is *Role Selector* that allows us to select elements by their ARIA role.
+
+```html
+<h3>Sign up</h3>
+<label>
+  <input type="checkbox" /> Subscribe
+</label>
+<br/>
+<button>Submit</button>
+```
+
+
+For a DOM structure as above, you can do something like below, for locating it using `getByRole()` method
+
+```ts
+await expect(page.getByRole('heading', { name: 'Sign up' })).toBeVisible();
+await page.getByRole('checkbox', { name: 'Subscribe' }).check();
+await page.getByRole('button', { name: /submit/i }).click();
+```
+
+https://w3c.github.io/accname/#dfn-accessible-name
+
+More info can be seen on above link. Accessible name is name of a UI element. 
+
+```ts
+import { test, expect, Browser, Page, Locator } from "@playwright/test";
+import { webkit, chromium, firefox } from "@playwright/test";
+
+test("Locator test", async () => {
+  const browser: Browser = await chromium.launch({ headless: false });
+  const page: Page = await browser.newPage();
+  await page.goto(
+    "https://naveenautomationlabs.com/opencart/index.php?route=account/register"
+  );
+
+  await expect(
+    page.getByRole("heading", { name: "Register Account" })
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole("link", { name: "Forgotten Password" })
+  ).toBeVisible();
+
+  await page.getByRole("radio", { name: "Yes" }).click();
+
+  await expect(page.getByRole("checkbox")).toBeVisible();
+
+  await page.getByRole("checkbox").click();
+
+  await page.waitForTimeout(3000);
+
+  await browser.close();
+});
+```
+
+
+## Launching without Incognito Mode
+
+Playwright allows us to launch the browser in non incognito mode as well, by making use of 
+`launchPersistentCotnext` method
+
+```ts
+import {
+  test,
+  expect,
+  Browser,
+  Page,
+  Locator,
+  BrowserContext,
+} from "@playwright/test";
+import { webkit, chromium, firefox } from "@playwright/test";
+
+test("No Incognito test", async () => {
+  //const browser: Browser = await chromium.launch({ headless: false });
+  const browser: BrowserContext = await firefox.launchPersistentContext("", {
+    headless: false,
+    channel: "firefox",
+  });
+
+  const pages = browser.pages(); // to get all pages in the context
+  console.log("Number of pages in the context:", pages.length); // 2
+  let page: Page;
+  if (pages.length > 0) {
+    page = pages[0]!;
+  } else {
+    page = await browser.newPage();
+  }
+
+  await page.goto(
+    "https://naveenautomationlabs.com/opencart/index.php?route=account/register"
+  );
+
+  await page.locator('id="input-firstname"').fill("Naveen");
+  await page.locator('id="input-lastname"').fill("Automation");
+});
+```
+
+You can also set the directory if you want to store browser' storage, etc and other details locally
+
+## Chaining selectors
+
+Selectors defined as `engine=body` or in short-form can be combined with the `>>` token, e.g. `selector1 >> selector2 >> selectors3`. When selectors are chained, the next one is queried relative to the previous one's result.
+
+For example,
+```css
+css=article >> css=.bar > .baz >> css=span[attr=value]
+```
+
+is equivalent to
+
+```jsx
+document
+.querySelector('article')
+.querySelector('.bar > .baz')
+.querySelector('span[attr=value]');
+```
+
+If a selector needs to include `>>` in the body, it should be escaped inside a string to not be confused with chaining separator, e.g.` text="some >> text"`.
+
+You would need to use the `Pick Locator` feature in VS Code to view the playwright being run in the browser console as below - 
+
+![[Pasted image 20251205134505.png]] ![[Pasted image 20251205134520.png]]
+
+![[Pasted image 20251205134858.png]]
+
+```ts
+await page
+.locator("form#Form_getForm >> #Form_getForm_Name")
+.fill("John Doe");
+```
+
+You can do the same programmatically as above.
+
+```ts
+const form = await page.locator("form#Form_getForm");
+const button = page.getByRole("button", { name: "Get Your Free Trial" });
+await form.locator(button).click();
+```
+
+```ts
+await page
+.locator("#Form_getForm")
+.locator("#Form_getForm_Name")
+.fill("John Doe");
+```
+
+## Dropdown selection
+
+Dropdowns, generally have a `<select>` tag, inside which might be several `<option>` tags {children tags} 
+
+![[Pasted image 20251205141334.png]]
+
+
+
+
